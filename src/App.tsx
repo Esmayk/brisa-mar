@@ -18,7 +18,7 @@ const TABS: { id: TabId; label: string }[] = [
 ]
 
 export default function App() {
-  const { state } = useAppStore()
+  const { state, loading, error, reload } = useAppStore()
   const [tab, setTab] = useState<TabId>('pedidos')
   const [helpOpen, setHelpOpen] = useState(false)
   const [orderId, setOrderId] = useState<string | null>(null)
@@ -29,6 +29,33 @@ export default function App() {
     () => state.team.find((member) => member.id === state.activeMemberId),
     [state.team, state.activeMemberId],
   )
+
+  if (loading) {
+    return (
+      <div className="app-shell">
+        <div className="empty">Carregando dados do Brisa Mar...</div>
+      </div>
+    )
+  }
+
+  if (error && state.categories.length === 0) {
+    return (
+      <div className="app-shell">
+        <div className="empty">
+          <p>{error}</p>
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => {
+              void reload()
+            }}
+          >
+            Tentar de novo
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   if (orderId) {
     return <OrderScreen orderId={orderId} onBack={() => setOrderId(null)} />
@@ -58,6 +85,7 @@ export default function App() {
       </nav>
 
       <InstallBanner />
+      {error && <div className="install-banner">{error}</div>}
 
       <main className="app-main">
         {tab === 'pedidos' && (

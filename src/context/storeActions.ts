@@ -1,4 +1,3 @@
-import { createId } from '../lib/ids'
 import type {
   AppState,
   Category,
@@ -10,32 +9,6 @@ import type {
   PaymentMethod,
   TeamMember,
 } from '../types/models'
-
-export function createOrder(
-  state: AppState,
-  input: { tableId: string | null; tableLabel: string; guestName: string; clients: number },
-): { state: AppState; order: Order } {
-  const order: Order = {
-    id: createId('order'),
-    number: state.nextOrderNumber,
-    tableId: input.tableId,
-    tableLabel: input.tableLabel,
-    guestName: input.guestName,
-    clients: Math.max(1, input.clients),
-    items: [],
-    status: 'open',
-    createdAt: new Date().toISOString(),
-  }
-
-  return {
-    order,
-    state: {
-      ...state,
-      orders: [order, ...state.orders],
-      nextOrderNumber: state.nextOrderNumber + 1,
-    },
-  }
-}
 
 export function updateOrder(
   state: AppState,

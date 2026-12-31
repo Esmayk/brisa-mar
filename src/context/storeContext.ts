@@ -13,12 +13,15 @@ import type {
 
 export type StoreValue = {
   state: AppState
+  loading: boolean
+  error: string | null
+  reload: () => Promise<void>
   createOrder: (input: {
     tableId: string | null
     tableLabel: string
     guestName: string
     clients: number
-  }) => Order
+  }) => Promise<Order>
   updateOrder: (orderId: string, patch: Partial<Order>) => void
   addOrderItem: (orderId: string, item: OrderItem) => void
   changeOrderItemQty: (orderId: string, itemId: string, quantity: number) => void

@@ -14,16 +14,28 @@ export function NewOrderSheet({ table, onClose, onCreated }: NewOrderSheetProps)
   const [tableId, setTableId] = useState(table?.id ?? '')
   const [guestName, setGuestName] = useState('')
   const [clients, setClients] = useState(1)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
 
-  const submit = () => {
+  const submit = async () => {
     const selected = state.tables.find((entry) => entry.id === tableId)
-    const order = createOrder({
-      tableId: selected?.id ?? null,
-      tableLabel: selected ? `Mesa ${selected.number}` : 'Balcão',
-      guestName: guestName.trim(),
-      clients,
-    })
-    onCreated(order)
+    setSaving(true)
+    setFormError('')
+    try {
+      const order = await createOrder({
+        tableId: selected?.id ?? null,
+        tableLabel: selected ? `Mesa ${selected.number}` : 'Balcão',
+        guestName: guestName.trim(),
+        clients,
+      })
+      onCreated(order)
+    } catch (caught) {
+      setFormError(
+        caught instanceof Error ? caught.message : 'Não foi possível abrir o pedido.',
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -57,8 +69,9 @@ export function NewOrderSheet({ table, onClose, onCreated }: NewOrderSheetProps)
             onChange={(event) => setClients(Number(event.target.value) || 1)}
           />
         </label>
-        <button type="button" className="primary-btn" onClick={submit}>
-          Abrir pedido
+        {formError && <p className="muted">{formError}</p>}
+        <button type="button" className="primary-btn" onClick={() => void submit()} disabled={saving}>
+          {saving ? 'Abrindo...' : 'Abrir pedido'}
         </button>
       </div>
     </Sheet>
