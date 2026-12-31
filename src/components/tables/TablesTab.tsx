@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useAppStore } from '../../context/useAppStore'
+import { useAuth } from '../../context/useAuth'
 import { createId } from '../../lib/ids'
 import { formatMoney } from '../../lib/money'
 import { orderTotal } from '../../lib/orderMath'
+import { canCreateOrder, canManageTables } from '../../lib/permissions'
 import type { DiningTable, Order } from '../../types/models'
 
 type TablesTabProps = {
@@ -11,7 +13,10 @@ type TablesTabProps = {
 }
 
 export function TablesTab({ onOpenOrder, onOpenTable }: TablesTabProps) {
+  const { profile } = useAuth()
   const { state, saveTable, deleteTable } = useAppStore()
+  const canManage = profile ? canManageTables(profile.role) : false
+  const canOpen = profile ? canCreateOrder(profile.role) : false
   const [managing, setManaging] = useState(false)
 
   const openByTable = new Map(
@@ -32,9 +37,11 @@ export function TablesTab({ onOpenOrder, onOpenTable }: TablesTabProps) {
         <h2 className="section-title" style={{ margin: 0 }}>
           Mesas
         </h2>
-        <button type="button" className="ghost-btn" onClick={() => setManaging((value) => !value)}>
-          {managing ? 'Concluir' : 'Gerenciar'}
-        </button>
+        {canManage && (
+          <button type="button" className="ghost-btn" onClick={() => setManaging((value) => !value)}>
+            {managing ? 'Concluir' : 'Gerenciar'}
+          </button>
+        )}
       </div>
 
       <div className="table-grid">
@@ -45,7 +52,10 @@ export function TablesTab({ onOpenOrder, onOpenTable }: TablesTabProps) {
               key={table.id}
               type="button"
               className={`table-card ${order ? 'busy' : ''}`}
-              onClick={() => (order ? onOpenOrder(order) : onOpenTable(table))}
+              onClick={() => {
+                if (order) onOpenOrder(order)
+                else if (canOpen) onOpenTable(table)
+              }}
             >
               <strong>Mesa {table.number}</strong>
               <div>{order ? 'Ocupada' : 'Livre'}</div>
@@ -66,7 +76,7 @@ export function TablesTab({ onOpenOrder, onOpenTable }: TablesTabProps) {
         })}
       </div>
 
-      {managing && (
+      {canManage && managing && (
         <button type="button" className="primary-btn" style={{ marginTop: 14 }} onClick={addTable}>
           Adicionar mesa
         </button>

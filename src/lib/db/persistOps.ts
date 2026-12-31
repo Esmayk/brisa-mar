@@ -18,12 +18,18 @@ export async function persistDeleteTable(tableId: string): Promise<void> {
 }
 
 export async function persistMember(member: TeamMember): Promise<void> {
-  const { error } = await getSupabase().from('team_members').upsert(member)
+  const { error } = await getSupabase()
+    .from('profiles')
+    .update({ role: member.role, active: member.active, name: member.name })
+    .eq('id', member.id)
   if (error) throw error
 }
 
 export async function persistDeleteMember(memberId: string): Promise<void> {
-  const { error } = await getSupabase().from('team_members').delete().eq('id', memberId)
+  const { error } = await getSupabase()
+    .from('profiles')
+    .update({ active: false })
+    .eq('id', memberId)
   if (error) throw error
 }
 

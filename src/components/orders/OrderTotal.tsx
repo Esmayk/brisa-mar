@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useAppStore } from '../../context/useAppStore'
+import { useAuth } from '../../context/useAuth'
 import { formatMoney } from '../../lib/money'
 import { itemTotal, orderTotal } from '../../lib/orderMath'
+import { canCloseOrder, canEditOrder } from '../../lib/permissions'
 import type { Order, PaymentMethod } from '../../types/models'
 
 type OrderTotalProps = {
@@ -10,7 +12,10 @@ type OrderTotalProps = {
 }
 
 export function OrderTotal({ order, onClosed }: OrderTotalProps) {
+  const { profile } = useAuth()
   const { updateOrder, changeOrderItemQty, closeOrder } = useAppStore()
+  const canEdit = profile ? canEditOrder(profile.role) : false
+  const canClose = profile ? canCloseOrder(profile.role) : false
   const [payment, setPayment] = useState<PaymentMethod>('pix')
   const total = orderTotal(order)
 
@@ -23,6 +28,7 @@ export function OrderTotal({ order, onClosed }: OrderTotalProps) {
             value={order.tableLabel}
             onChange={(event) => updateOrder(order.id, { tableLabel: event.target.value })}
             placeholder="mesa, pessoa, ..."
+            readOnly={!canEdit || order.status !== 'open'}
           />
         </label>
         <label className="field" style={{ marginTop: 10 }}>
@@ -34,6 +40,7 @@ export function OrderTotal({ order, onClosed }: OrderTotalProps) {
             onChange={(event) =>
               updateOrder(order.id, { clients: Number(event.target.value) || 1 })
             }
+            readOnly={!canEdit || order.status !== 'open'}
           />
         </label>
       </div>
@@ -56,7 +63,7 @@ export function OrderTotal({ order, onClosed }: OrderTotalProps) {
                 </div>
               )}
               {item.notes && <div className="muted">{item.notes}</div>}
-              {order.status === 'open' && (
+              {order.status === 'open' && canEdit && (
                 <div className="qty-box" style={{ marginTop: 8 }}>
                   <button
                     type="button"
@@ -83,7 +90,7 @@ export function OrderTotal({ order, onClosed }: OrderTotalProps) {
         <span className="price">{formatMoney(total)}</span>
       </div>
 
-      {order.status === 'open' && (
+      {order.status === 'open' && canClose && (
         <div className="stack">
           <label className="field">
             <span>Pagamento</span>

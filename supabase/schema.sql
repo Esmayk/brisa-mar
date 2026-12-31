@@ -82,32 +82,3 @@ alter table dining_tables enable row level security;
 alter table team_members enable row level security;
 alter table orders enable row level security;
 alter table order_items enable row level security;
-
-do $$
-declare
-  table_name text;
-begin
-  foreach table_name in array array[
-    'categories',
-    'extras',
-    'menu_items',
-    'menu_item_extras',
-    'dining_tables',
-    'team_members',
-    'orders',
-    'order_items'
-  ]
-  loop
-    execute format('drop policy if exists %I on %I', table_name || '_all', table_name);
-    execute format(
-      'create policy %I on %I for all to anon, authenticated using (true) with check (true)',
-      table_name || '_all',
-      table_name
-    );
-  end loop;
-end $$;
-
-grant usage on schema public to anon, authenticated;
-grant all on all tables in schema public to anon, authenticated;
-grant usage, select on sequence orders_number_seq to anon, authenticated;
-grant execute on function next_order_number() to anon, authenticated;

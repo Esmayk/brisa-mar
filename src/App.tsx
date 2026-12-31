@@ -8,17 +8,21 @@ import { OrdersTab } from './components/orders/OrdersTab'
 import { TablesTab } from './components/tables/TablesTab'
 import { TeamTab } from './components/team/TeamTab'
 import { useAppStore } from './context/useAppStore'
+import { useAuth } from './context/useAuth'
+import { canCreateOrder, visibleTabs } from './lib/permissions'
 import type { DiningTable, TabId } from './types/models'
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'pedidos', label: 'Pedidos' },
-  { id: 'mesas', label: 'Mesas' },
-  { id: 'menu', label: 'Menu' },
-  { id: 'equipe', label: 'Equipe' },
-]
+const TAB_LABEL: Record<TabId, string> = {
+  pedidos: 'Pedidos',
+  mesas: 'Mesas',
+  menu: 'Menu',
+  equipe: 'Equipe',
+}
 
 export default function App() {
+  const { profile, logout } = useAuth()
   const { state, loading, error, reload } = useAppStore()
+  const tabs = useMemo(() => (profile ? visibleTabs(profile.role) : []), [profile])
   const [tab, setTab] = useState<TabId>('pedidos')
   const [helpOpen, setHelpOpen] = useState(false)
   const [orderId, setOrderId] = useState<string | null>(null)
@@ -26,9 +30,11 @@ export default function App() {
   const [tableDraft, setTableDraft] = useState<DiningTable | null>(null)
 
   const activeMember = useMemo(
-    () => state.team.find((member) => member.id === state.activeMemberId),
-    [state.team, state.activeMemberId],
+    () => state.team.find((member) => member.id === state.activeMemberId) ?? profile,
+    [profile, state.activeMemberId, state.team],
   )
+
+  const currentTab = tabs.includes(tab) ? tab : (tabs[0] ?? 'pedidos')
 
   if (loading) {
     return (
@@ -43,13 +49,7 @@ export default function App() {
       <div className="app-shell">
         <div className="empty">
           <p>{error}</p>
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => {
-              void reload()
-            }}
-          >
+          <button type="button" className="primary-btn" onClick={() => void reload()}>
             Tentar de novo
           </button>
         </div>
@@ -65,30 +65,45 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="avatar">{(activeMember?.name ?? 'B').slice(0, 1).toUpperCase()}</div>
-        <h1 className="brand-script">Brisa Mar</h1>
+        <div>
+          <h1 className="brand-script">Brisa Mar</h1>
+          <div className="header-user">{activeMember?.name}</div>
+        </div>
+        <button
+          type="button"
+          className="ghost-btn header-logout"
+          onClick={() => void logout()}
+        >
+          Sair
+        </button>
         <button type="button" className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Ajuda">
           ?
         </button>
       </header>
 
-      <nav className="tab-bar">
-        {TABS.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            className={tab === entry.id ? 'active' : ''}
-            onClick={() => setTab(entry.id)}
-          >
-            {entry.label}
-          </button>
-        ))}
-      </nav>
+      {tabs.length > 1 && (
+        <nav
+          className="tab-bar"
+          style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
+        >
+          {tabs.map((entry) => (
+            <button
+              key={entry}
+              type="button"
+              className={currentTab === entry ? 'active' : ''}
+              onClick={() => setTab(entry)}
+            >
+              {TAB_LABEL[entry]}
+            </button>
+          ))}
+        </nav>
+      )}
 
       <InstallBanner />
       {error && <div className="install-banner">{error}</div>}
 
       <main className="app-main">
-        {tab === 'pedidos' && (
+        {currentTab === 'pedidos' && (
           <OrdersTab
             onOpen={(order) => setOrderId(order.id)}
             onCreate={() => {
@@ -97,7 +112,7 @@ export default function App() {
             }}
           />
         )}
-        {tab === 'mesas' && (
+        {currentTab === 'mesas' && (
           <TablesTab
             onOpenOrder={(order) => setOrderId(order.id)}
             onOpenTable={(table) => {
@@ -106,11 +121,11 @@ export default function App() {
             }}
           />
         )}
-        {tab === 'menu' && <MenuTab />}
-        {tab === 'equipe' && <TeamTab />}
+        {currentTab === 'menu' && <MenuTab />}
+        {currentTab === 'equipe' && <TeamTab />}
       </main>
 
-      {creating && (
+      {creating && profile && canCreateOrder(profile.role) && (
         <NewOrderSheet
           table={tableDraft}
           onClose={() => setCreating(false)}

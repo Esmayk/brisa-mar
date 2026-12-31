@@ -3,7 +3,7 @@ import { useAppStore } from '../../context/useAppStore'
 import { createId } from '../../lib/ids'
 import { formatPrice, parsePrice } from '../../lib/money'
 
-export function ExtrasPanel() {
+export function ExtrasPanel({ canEdit }: { canEdit: boolean }) {
   const { state, saveExtra, deleteExtra } = useAppStore()
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
@@ -25,25 +25,29 @@ export function ExtrasPanel() {
             <span>
               {extra.name} · {formatPrice(extra.price)}
             </span>
-            <button type="button" className="danger-btn" onClick={() => deleteExtra(extra.id)}>
-              Remover
-            </button>
+            {canEdit && (
+              <button type="button" className="danger-btn" onClick={() => deleteExtra(extra.id)}>
+                Remover
+              </button>
+            )}
           </div>
         ))}
       </div>
-      <div className="card stack" style={{ padding: 14, marginTop: 10 }}>
-        <label className="field">
-          <span>Novo extra</span>
-          <input value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label className="field">
-          <span>Preço</span>
-          <input value={price} onChange={(event) => setPrice(event.target.value)} />
-        </label>
-        <button type="button" className="primary-btn" onClick={add}>
-          Adicionar extra
-        </button>
-      </div>
+      {canEdit && (
+        <div className="card stack" style={{ padding: 14, marginTop: 10 }}>
+          <label className="field">
+            <span>Novo extra</span>
+            <input value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <label className="field">
+            <span>Preço</span>
+            <input value={price} onChange={(event) => setPrice(event.target.value)} />
+          </label>
+          <button type="button" className="primary-btn" onClick={add}>
+            Adicionar extra
+          </button>
+        </div>
+      )}
     </>
   )
 }

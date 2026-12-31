@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useAppStore } from '../../context/useAppStore'
+import { useAuth } from '../../context/useAuth'
 import { formatPrice } from '../../lib/money'
 import { elapsedLabel } from '../../lib/orderMath'
+import { canEditOrder } from '../../lib/permissions'
 import type { MenuItem } from '../../types/models'
 import { AddItemSheet } from './AddItemSheet'
 import { OrderTotal } from './OrderTotal'
@@ -12,7 +14,9 @@ type OrderScreenProps = {
 }
 
 export function OrderScreen({ orderId, onBack }: OrderScreenProps) {
+  const { profile } = useAuth()
   const { state, addOrderItem } = useAppStore()
+  const canEdit = profile ? canEditOrder(profile.role) : false
   const order = state.orders.find((entry) => entry.id === orderId)
   const [tab, setTab] = useState('total')
   const [query, setQuery] = useState('')
@@ -110,8 +114,10 @@ export function OrderScreen({ orderId, onBack }: OrderScreenProps) {
                   key={item.id}
                   type="button"
                   className="item-row row"
-                  disabled={order.status !== 'open'}
-                  onClick={() => setDraft(item)}
+                  disabled={order.status !== 'open' || !canEdit}
+                  onClick={() => {
+                    if (canEdit) setDraft(item)
+                  }}
                 >
                   <span>{item.name}</span>
                   <span className="price">{formatPrice(item.price)}</span>
@@ -122,7 +128,7 @@ export function OrderScreen({ orderId, onBack }: OrderScreenProps) {
         )}
       </main>
 
-      {draft && (
+      {draft && canEdit && (
         <AddItemSheet
           item={draft}
           extras={state.extras}

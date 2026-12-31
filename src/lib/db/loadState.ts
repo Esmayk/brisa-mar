@@ -5,7 +5,7 @@ import {
   INITIAL_EXTRAS,
 } from '../../data/catalog'
 import type { AppState } from '../../types/models'
-import { loadActiveMemberId } from '../session'
+import { loadCurrentProfile } from '../auth/accounts'
 import { getSupabase } from '../supabase'
 import {
   mapCategory,
@@ -34,12 +34,15 @@ export function emptyState(): AppState {
     team: [],
     orders: [],
     nextOrderNumber: 1,
-    activeMemberId: loadActiveMemberId(),
+    activeMemberId: null,
   }
 }
 
 async function seedIfEmpty(): Promise<void> {
   const supabase = getSupabase()
+  const profile = await loadCurrentProfile()
+  if (profile?.role !== 'gerente') return
+
   const { count, error } = await supabase
     .from('categories')
     .select('id', { count: 'exact', head: true })
@@ -106,7 +109,7 @@ export async function loadRemoteState(): Promise<AppState> {
     supabase.from('menu_items').select('*').order('name'),
     supabase.from('menu_item_extras').select('*'),
     supabase.from('dining_tables').select('*').order('number'),
-    supabase.from('team_members').select('*').order('name'),
+    supabase.from('profiles').select('id, username, name, role, active').order('name'),
     supabase.from('orders').select('*').order('created_at', { ascending: false }),
     supabase.from('order_items').select('*'),
   ])
@@ -141,6 +144,8 @@ export async function loadRemoteState(): Promise<AppState> {
     mapOrder(row, itemsByOrder.get(row.id) ?? []),
   )
 
+  const profile = await loadCurrentProfile()
+
   return {
     categories: ((categories.data ?? []) as CategoryRow[]).map(mapCategory),
     extras: ((extras.data ?? []) as ExtraRow[]).map(mapExtra),
@@ -152,6 +157,6 @@ export async function loadRemoteState(): Promise<AppState> {
     orders: mappedOrders,
     nextOrderNumber:
       mappedOrders.reduce((max, order) => Math.max(max, order.number), 0) + 1,
-    activeMemberId: loadActiveMemberId(),
+    activeMemberId: profile?.id ?? null,
   }
 }

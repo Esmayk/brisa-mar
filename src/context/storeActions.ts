@@ -152,14 +152,16 @@ export function upsertMember(state: AppState, member: TeamMember): AppState {
   return {
     ...state,
     team,
-    activeMemberId: state.activeMemberId ?? member.id,
+    activeMemberId: state.activeMemberId,
   }
 }
 
 export function removeMember(state: AppState, memberId: string): AppState {
   return {
     ...state,
-    team: state.team.filter((member) => member.id !== memberId),
-    activeMemberId: state.activeMemberId === memberId ? null : state.activeMemberId,
+    team: state.team.map((member) =>
+      member.id === memberId ? { ...member, active: false } : member,
+    ),
+    activeMemberId: state.activeMemberId,
   }
 }

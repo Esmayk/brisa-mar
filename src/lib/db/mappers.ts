@@ -21,7 +21,13 @@ export type MenuItemRow = {
 }
 export type MenuItemExtraRow = { menu_item_id: string; extra_id: string }
 export type TableRow = { id: string; number: number; seats: number }
-export type TeamRow = { id: string; name: string; role: string }
+export type TeamRow = {
+  id: string
+  name: string
+  username: string
+  role: string
+  active: boolean
+}
 export type OrderRow = {
   id: string
   number: number
@@ -72,7 +78,13 @@ export function mapTable(row: TableRow): DiningTable {
 }
 
 export function mapMember(row: TeamRow): TeamMember {
-  return { id: row.id, name: row.name, role: row.role as TeamRole }
+  return {
+    id: row.id,
+    name: row.name,
+    username: row.username,
+    role: row.role as TeamRole,
+    active: row.active,
+  }
 }
 
 export function mapOrderItem(row: OrderItemRow): OrderItem {

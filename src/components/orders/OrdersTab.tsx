@@ -1,6 +1,8 @@
 import { useAppStore } from '../../context/useAppStore'
+import { useAuth } from '../../context/useAuth'
 import { formatMoney } from '../../lib/money'
 import { elapsedLabel, orderTotal } from '../../lib/orderMath'
+import { canCreateOrder, canSeeClosedOrders } from '../../lib/permissions'
 import type { Order } from '../../types/models'
 
 type OrdersTabProps = {
@@ -9,9 +11,12 @@ type OrdersTabProps = {
 }
 
 export function OrdersTab({ onOpen, onCreate }: OrdersTabProps) {
+  const { profile } = useAuth()
   const { state } = useAppStore()
   const openOrders = state.orders.filter((order) => order.status === 'open')
   const closedToday = state.orders.filter((order) => order.status === 'closed').slice(0, 8)
+  const canCreate = profile ? canCreateOrder(profile.role) : false
+  const canSeeClosed = profile ? canSeeClosedOrders(profile.role) : false
 
   return (
     <>
@@ -20,7 +25,11 @@ export function OrdersTab({ onOpen, onCreate }: OrdersTabProps) {
       <h2 className="section-title">Pedidos abertos</h2>
       <div className="card">
         {openOrders.length === 0 ? (
-          <div className="empty">Nenhum pedido aberto. Toque em + para começar.</div>
+          <div className="empty">
+            {canCreate
+              ? 'Nenhum pedido aberto. Toque em + para começar.'
+              : 'Nenhum pedido aberto no momento.'}
+          </div>
         ) : (
           openOrders.map((order) => (
             <button
@@ -44,7 +53,7 @@ export function OrdersTab({ onOpen, onCreate }: OrdersTabProps) {
         )}
       </div>
 
-      {closedToday.length > 0 && (
+      {canSeeClosed && closedToday.length > 0 && (
         <>
           <h2 className="section-title">Fechados</h2>
           <div className="card">
@@ -63,9 +72,11 @@ export function OrdersTab({ onOpen, onCreate }: OrdersTabProps) {
         </>
       )}
 
-      <button type="button" className="fab" onClick={onCreate} aria-label="Novo pedido">
-        +
-      </button>
+      {canCreate && (
+        <button type="button" className="fab" onClick={onCreate} aria-label="Novo pedido">
+          +
+        </button>
+      )}
     </>
   )
 }

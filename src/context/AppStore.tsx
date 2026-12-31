@@ -22,7 +22,6 @@ import {
   persistTable,
 } from '../lib/db/persistOps'
 import { createId } from '../lib/ids'
-import { saveActiveMemberId } from '../lib/session'
 import type { AppState, Order } from '../types/models'
 import { AppStoreContext, type StoreValue } from './storeContext'
 import {
@@ -163,18 +162,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       },
       saveMember: (member) => {
         const next = upsertMember(state, member)
-        saveActiveMemberId(next.activeMemberId)
         setState(next)
         void persist(() => persistMember(member))
       },
       deleteMember: (memberId) => {
         const next = removeMember(state, memberId)
-        saveActiveMemberId(next.activeMemberId)
         setState(next)
         void persist(() => persistDeleteMember(memberId))
       },
       setActiveMember: (memberId) => {
-        saveActiveMemberId(memberId)
         setState((current) => ({ ...current, activeMemberId: memberId }))
       },
       replaceCatalog: (categories, items) => {

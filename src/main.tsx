@@ -1,16 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
-import { AppStoreProvider } from './context/AppStore'
-import App from './App.tsx'
+import { AuthProvider } from './context/AuthProvider'
+import { AppRoot } from './AppRoot.tsx'
 import './index.css'
 
 registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AppStoreProvider>
-      <App />
-    </AppStoreProvider>
+    <AuthProvider>
+      <AppRoot />
+    </AuthProvider>
   </StrictMode>,
 )

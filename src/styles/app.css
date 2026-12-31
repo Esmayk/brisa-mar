@@ -73,8 +73,18 @@ button {
   font-weight: 800;
 }
 
-.icon-btn {
+.header-user {
+  font-size: 0.75rem;
+  opacity: 0.86;
+}
+
+.header-logout {
   margin-left: auto;
+  padding: 8px 10px;
+}
+
+.icon-btn {
+  margin-left: 8px;
   width: 38px;
   height: 38px;
   border: 0;

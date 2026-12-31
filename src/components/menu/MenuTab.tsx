@@ -1,16 +1,20 @@
 import { useMemo, useState } from 'react'
 import { useAppStore } from '../../context/useAppStore'
+import { useAuth } from '../../context/useAuth'
 import { createId } from '../../lib/ids'
 import { importCatalogText } from '../../lib/importCatalog'
 import { formatPrice } from '../../lib/money'
+import { canManageCatalog } from '../../lib/permissions'
 import type { MenuItem } from '../../types/models'
 import { Sheet } from '../Sheet'
 import { ExtrasPanel } from './ExtrasPanel'
 import { ItemEditor } from './ItemEditor'
 
 export function MenuTab() {
+  const { profile } = useAuth()
   const { state, saveCategory, deleteCategory, saveItem, deleteItem, replaceCatalog } =
     useAppStore()
+  const canEdit = profile ? canManageCatalog(profile.role) : false
   const [editor, setEditor] = useState<{ categoryId: string; item?: MenuItem } | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [importText, setImportText] = useState('')
@@ -45,17 +49,19 @@ export function MenuTab() {
           <section key={category.id}>
             <div className="row">
               <h2 className="section-title">{category.name}</h2>
-              <button
-                type="button"
-                className="ghost-btn"
-                onClick={() => {
-                  if (window.confirm(`Remover a categoria ${category.name}?`)) {
-                    deleteCategory(category.id)
-                  }
-                }}
-              >
-                Remover
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  className="ghost-btn"
+                  onClick={() => {
+                    if (window.confirm(`Remover a categoria ${category.name}?`)) {
+                      deleteCategory(category.id)
+                    }
+                  }}
+                >
+                  Remover
+                </button>
+              )}
             </div>
             <div className="card">
               {items.map((item) => (
@@ -63,42 +69,52 @@ export function MenuTab() {
                   key={item.id}
                   type="button"
                   className="item-row row"
-                  onClick={() => setEditor({ categoryId: category.id, item })}
+                  onClick={() => {
+                    if (canEdit) setEditor({ categoryId: category.id, item })
+                  }}
                 >
                   <span>{item.name}</span>
                   <span className="price">{formatPrice(item.price)}</span>
                 </button>
               ))}
-              <button
-                type="button"
-                className="list-btn muted"
-                onClick={() => setEditor({ categoryId: category.id })}
-              >
-                Adicionar novo prato
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  className="list-btn muted"
+                  onClick={() => setEditor({ categoryId: category.id })}
+                >
+                  Adicionar novo prato
+                </button>
+              )}
             </div>
           </section>
         )
       })}
 
-      <button type="button" className="ghost-btn" style={{ width: '100%', marginTop: 16 }} onClick={addCategory}>
-        Adicionar nova categoria
-      </button>
+      {canEdit && (
+        <>
+          <button type="button" className="ghost-btn" style={{ width: '100%', marginTop: 16 }} onClick={addCategory}>
+            Adicionar nova categoria
+          </button>
 
-      <button
-        type="button"
-        className="primary-btn"
-        style={{ width: '100%', marginTop: 10 }}
-        onClick={() => setImportOpen(true)}
-      >
-        Importar
-      </button>
+          <button
+            type="button"
+            className="primary-btn"
+            style={{ width: '100%', marginTop: 10 }}
+            onClick={() => setImportOpen(true)}
+          >
+            Importar
+          </button>
+        </>
+      )}
 
-      <ExtrasPanel />
+      <ExtrasPanel canEdit={canEdit} />
 
-      <p className="help-link">Como posso adicionar extras? Cadastre em Extras e vincule no prato.</p>
+      {canEdit && (
+        <p className="help-link">Como posso adicionar extras? Cadastre em Extras e vincule no prato.</p>
+      )}
 
-      {editor && (
+      {editor && canEdit && (
         <ItemEditor
           categoryId={editor.categoryId}
           item={editor.item}
@@ -119,7 +135,7 @@ export function MenuTab() {
         />
       )}
 
-      {importOpen && (
+      {importOpen && canEdit && (
         <Sheet title="Importar cardápio" onClose={() => setImportOpen(false)}>
           <div className="stack">
             <p className="muted">Uma linha por item: categoria;nome;preço</p>

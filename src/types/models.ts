@@ -35,7 +35,9 @@ export type DiningTable = {
 export type TeamMember = {
   id: string
   name: string
+  username: string
   role: TeamRole
+  active: boolean
 }
 
 export type OrderExtra = {
