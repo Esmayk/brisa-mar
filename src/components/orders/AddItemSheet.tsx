@@ -55,7 +55,7 @@ export function AddItemSheet({ item, extras, onClose, onAdd }: AddItemSheetProps
           <span>Quantidade</span>
           <div className="qty-box">
             <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
-              -
+              −
             </button>
             <strong>{quantity}</strong>
             <button type="button" onClick={() => setQuantity((value) => value + 1)}>

@@ -16,9 +16,10 @@ export function Sheet({ title, onClose, children }: SheetProps) {
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="row">
+        <div className="sheet-grabber" />
+        <div className="row sheet-header">
           <h2>{title}</h2>
-          <button type="button" className="ghost-btn" onClick={onClose}>
+          <button type="button" className="nav-text-btn" onClick={onClose}>
             Fechar
           </button>
         </div>

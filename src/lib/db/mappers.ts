@@ -39,6 +39,13 @@ export type OrderRow = {
   created_at: string
   closed_at: string | null
   payment_method: string | null
+  include_service_fee: boolean | null
+  service_fee_amount: number | string | null
+}
+
+export type SettingsRow = {
+  id: string
+  service_fee_required: boolean
 }
 export type OrderItemRow = {
   id: string
@@ -112,5 +119,10 @@ export function mapOrder(row: OrderRow, items: OrderItem[]): Order {
     createdAt: row.created_at,
     closedAt: row.closed_at ?? undefined,
     paymentMethod: (row.payment_method as PaymentMethod | null) ?? undefined,
+    includeServiceFee: row.include_service_fee ?? true,
+    serviceFeeAmount:
+      row.service_fee_amount === null || row.service_fee_amount === undefined
+        ? undefined
+        : toNumber(row.service_fee_amount),
   }
 }

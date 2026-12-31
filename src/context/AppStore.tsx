@@ -16,18 +16,22 @@ import {
   persistDeleteTable,
   persistMember,
   persistNewOrder,
-  persistOrderItem,
   persistOrderItemQty,
+  persistOrderItemsDiff,
   persistOrderPatch,
+  persistServiceFeeRequired,
   persistTable,
 } from '../lib/db/persistOps'
 import { createId } from '../lib/ids'
+import { consolidateOrderItems, mergeIncomingItem, orderItemsChanged } from '../lib/orderItems'
+import { orderServiceFee } from '../lib/orderMath'
 import type { AppState, Order } from '../types/models'
 import { AppStoreContext, type StoreValue } from './storeContext'
 import {
   addOrderItem,
   changeOrderItemQty,
   closeOrder,
+  replaceOrderItems,
   removeCategory,
   removeExtra,
   removeItem,
@@ -98,6 +102,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           items: [],
           status: 'open',
           createdAt: new Date().toISOString(),
+          includeServiceFee: true,
         }
         await persistNewOrder(order)
         setState((current) => ({
@@ -112,8 +117,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         void persist(() => persistOrderPatch(orderId, patch))
       },
       addOrderItem: (orderId, item) => {
+        const order = state.orders.find((entry) => entry.id === orderId)
+        if (!order || order.status !== 'open') return
+        const nextItems = mergeIncomingItem(order.items, item)
         setState((current) => addOrderItem(current, orderId, item))
-        void persist(() => persistOrderItem(orderId, item))
+        void persist(() => persistOrderItemsDiff(orderId, order.items, nextItems))
+      },
+      consolidateOrder: (orderId) => {
+        const order = state.orders.find((entry) => entry.id === orderId)
+        if (!order || order.status !== 'open') return
+        const nextItems = consolidateOrderItems(order.items)
+        if (!orderItemsChanged(order.items, nextItems)) return
+        setState((current) => replaceOrderItems(current, orderId, nextItems))
+        void persist(() => persistOrderItemsDiff(orderId, order.items, nextItems))
       },
       changeOrderItemQty: (orderId, itemId, quantity) => {
         setState((current) => changeOrderItemQty(current, orderId, itemId, quantity))
@@ -121,8 +137,31 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       },
       closeOrder: (orderId, paymentMethod) => {
         const closedAt = new Date().toISOString()
-        setState((current) => closeOrder(current, orderId, paymentMethod))
-        void persist(() => persistCloseOrder(orderId, paymentMethod, closedAt))
+        const currentOrder = state.orders.find((entry) => entry.id === orderId)
+        const includeServiceFee =
+          state.serviceFeeRequired || Boolean(currentOrder?.includeServiceFee)
+        const serviceFeeAmount = currentOrder
+          ? orderServiceFee(
+              { ...currentOrder, includeServiceFee, status: 'open' },
+              state.serviceFeeRequired,
+            )
+          : 0
+        setState((current) =>
+          closeOrder(current, orderId, paymentMethod, includeServiceFee, serviceFeeAmount),
+        )
+        void persist(() =>
+          persistCloseOrder(
+            orderId,
+            paymentMethod,
+            closedAt,
+            includeServiceFee,
+            serviceFeeAmount,
+          ),
+        )
+      },
+      saveServiceFeeRequired: (required) => {
+        setState((current) => ({ ...current, serviceFeeRequired: required }))
+        void persist(() => persistServiceFeeRequired(required))
       },
       saveCategory: (category) => {
         setState((current) => upsertCategory(current, category))

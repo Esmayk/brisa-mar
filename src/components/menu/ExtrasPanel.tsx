@@ -18,23 +18,27 @@ export function ExtrasPanel({ canEdit }: { canEdit: boolean }) {
 
   return (
     <>
-      <h2 className="section-title">Extras</h2>
+      <h3 className="section-title">Extras</h3>
       <div className="card">
-        {state.extras.map((extra) => (
-          <div key={extra.id} className="item-row row">
-            <span>
-              {extra.name} · {formatPrice(extra.price)}
-            </span>
-            {canEdit && (
-              <button type="button" className="danger-btn" onClick={() => deleteExtra(extra.id)}>
-                Remover
-              </button>
-            )}
-          </div>
-        ))}
+        {state.extras.length === 0 ? (
+          <div className="empty">Nenhum extra cadastrado.</div>
+        ) : (
+          state.extras.map((extra) => (
+            <div key={extra.id} className="item-row row">
+              <span>
+                {extra.name} · {formatPrice(extra.price)}
+              </span>
+              {canEdit && (
+                <button type="button" className="danger-text" onClick={() => deleteExtra(extra.id)}>
+                  Remover
+                </button>
+              )}
+            </div>
+          ))
+        )}
       </div>
       {canEdit && (
-        <div className="card stack" style={{ padding: 14, marginTop: 10 }}>
+        <div className="form-card stack page-actions">
           <label className="field">
             <span>Novo extra</span>
             <input value={name} onChange={(event) => setName(event.target.value)} />

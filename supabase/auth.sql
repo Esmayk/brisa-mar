@@ -227,6 +227,8 @@ drop policy if exists tables_write on dining_tables;
 drop policy if exists orders_insert on orders;
 drop policy if exists orders_update on orders;
 drop policy if exists order_items_write on order_items;
+drop policy if exists settings_select on app_settings;
+drop policy if exists settings_write on app_settings;
 
 create policy profiles_select on profiles
   for select to authenticated
@@ -287,10 +289,20 @@ create policy order_items_write on order_items
   using (public.can_operate_orders())
   with check (public.can_operate_orders());
 
+create policy settings_select on app_settings
+  for select to authenticated
+  using (public.is_staff());
+
+create policy settings_write on app_settings
+  for all to authenticated
+  using (public.is_manager())
+  with check (public.is_manager());
+
 revoke all on all tables in schema public from anon;
 revoke all on all sequences in schema public from anon;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select, insert, update, delete on app_settings to authenticated;
 revoke insert, update, delete on profiles from authenticated;
 grant update on profiles to authenticated;
 revoke all on staff_invites from anon;

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { bootstrapManager, signInWithUsername } from '../../lib/auth/accounts'
 import { useAuth } from '../../context/useAuth'
+import { SplashScreen } from '../SplashScreen'
 import { AccountForm } from './AccountForm'
 
 export function LoginScreen() {
@@ -8,34 +9,40 @@ export function LoginScreen() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [saving, setSaving] = useState(false)
+  const [booting, setBooting] = useState(false)
   const [formError, setFormError] = useState('')
 
   const submitLogin = async () => {
     setSaving(true)
+    setBooting(true)
     setFormError('')
     try {
       await signInWithUsername(username, password)
       await refresh()
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : 'Não foi possível entrar.')
+      setBooting(false)
     } finally {
       setSaving(false)
     }
   }
 
+  if (booting) {
+    return <SplashScreen />
+  }
+
   return (
     <div className="app-shell">
-      <header className="app-header">
-        <div className="avatar">B</div>
-        <h1 className="brand-script">Brisa Mar</h1>
-      </header>
       <main className="app-main">
-        <img className="hero-photo" src="/kiosk.jpg" alt="Brisa Mar" />
+        <div className="login-hero">
+          <div className="avatar login-avatar">B</div>
+          <h2>Brisa Mar</h2>
+          <p className="muted">Pedidos, mesas e atendimento</p>
+        </div>
+
         {hasAccounts ? (
-          <div className="card stack" style={{ padding: 16 }}>
-            <h2 className="section-title" style={{ marginTop: 0 }}>
-              Entrar
-            </h2>
+          <div className="form-card stack">
+            <h3 className="section-title">Entrar</h3>
             <label className="field">
               <span>Usuário</span>
               <input
@@ -65,17 +72,21 @@ export function LoginScreen() {
             </button>
           </div>
         ) : (
-          <div className="card stack" style={{ padding: 16 }}>
-            <h2 className="section-title" style={{ marginTop: 0 }}>
-              Criar conta do gerente
-            </h2>
+          <div className="form-card stack">
+            <h3 className="section-title">Criar conta do gerente</h3>
             <p className="muted">A primeira conta do app é a do gerente.</p>
             <AccountForm
               submitLabel="Criar conta"
               defaultRole="gerente"
               onSubmit={async (input) => {
-                await bootstrapManager(input)
-                await refresh()
+                setBooting(true)
+                try {
+                  await bootstrapManager(input)
+                  await refresh()
+                } catch (caught) {
+                  setBooting(false)
+                  throw caught
+                }
               }}
             />
             {error && <p className="muted">{error}</p>}

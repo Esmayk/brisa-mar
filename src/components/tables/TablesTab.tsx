@@ -3,7 +3,7 @@ import { useAppStore } from '../../context/useAppStore'
 import { useAuth } from '../../context/useAuth'
 import { createId } from '../../lib/ids'
 import { formatMoney } from '../../lib/money'
-import { orderTotal } from '../../lib/orderMath'
+import { orderTotals } from '../../lib/orderMath'
 import { canCreateOrder, canManageTables } from '../../lib/permissions'
 import type { DiningTable, Order } from '../../types/models'
 
@@ -33,13 +33,11 @@ export function TablesTab({ onOpenOrder, onOpenTable }: TablesTabProps) {
 
   return (
     <>
-      <div className="row" style={{ marginBottom: 12 }}>
-        <h2 className="section-title" style={{ margin: 0 }}>
-          Mesas
-        </h2>
+      <div className="toolbar">
+        <h2 className="large-title">Mesas</h2>
         {canManage && (
-          <button type="button" className="ghost-btn" onClick={() => setManaging((value) => !value)}>
-            {managing ? 'Concluir' : 'Gerenciar'}
+          <button type="button" className="nav-text-btn" onClick={() => setManaging((value) => !value)}>
+            {managing ? 'Concluir' : 'Editar'}
           </button>
         )}
       </div>
@@ -58,11 +56,15 @@ export function TablesTab({ onOpenOrder, onOpenTable }: TablesTabProps) {
               }}
             >
               <strong>Mesa {table.number}</strong>
-              <div>{order ? 'Ocupada' : 'Livre'}</div>
-              <div>{order ? formatMoney(orderTotal(order)) : `${table.seats} lugares`}</div>
+              <span className="table-status">{order ? 'Ocupada' : 'Livre'}</span>
+              <div className="muted">
+                {order
+                  ? formatMoney(orderTotals(order, state.serviceFeeRequired).total)
+                  : `${table.seats} lugares`}
+              </div>
               {managing && (
                 <span
-                  className="muted"
+                  className={`table-remove ${order ? 'muted' : 'danger-text'}`}
                   onClick={(event) => {
                     event.stopPropagation()
                     if (!order) deleteTable(table.id)
@@ -77,9 +79,11 @@ export function TablesTab({ onOpenOrder, onOpenTable }: TablesTabProps) {
       </div>
 
       {canManage && managing && (
-        <button type="button" className="primary-btn" style={{ marginTop: 14 }} onClick={addTable}>
-          Adicionar mesa
-        </button>
+        <div className="page-actions">
+          <button type="button" className="primary-btn" onClick={addTable}>
+            Adicionar mesa
+          </button>
+        </div>
       )}
     </>
   )

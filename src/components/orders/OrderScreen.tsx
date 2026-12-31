@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '../../context/useAppStore'
 import { useAuth } from '../../context/useAuth'
 import { formatPrice } from '../../lib/money'
-import { elapsedLabel } from '../../lib/orderMath'
+import { elapsedLabel, orderPlaceLabel } from '../../lib/orderMath'
 import { canEditOrder } from '../../lib/permissions'
 import type { MenuItem } from '../../types/models'
 import { AddItemSheet } from './AddItemSheet'
+import { CustomerPreview } from './CustomerPreview'
 import { OrderTotal } from './OrderTotal'
 
 type OrderScreenProps = {
@@ -15,28 +16,40 @@ type OrderScreenProps = {
 
 export function OrderScreen({ orderId, onBack }: OrderScreenProps) {
   const { profile } = useAuth()
-  const { state, addOrderItem } = useAppStore()
+  const { state, addOrderItem, consolidateOrder } = useAppStore()
   const canEdit = profile ? canEditOrder(profile.role) : false
   const order = state.orders.find((entry) => entry.id === orderId)
   const [tab, setTab] = useState('total')
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
   const [draft, setDraft] = useState<MenuItem | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
 
   const categories = useMemo(
     () => [...state.categories].sort((a, b) => a.sortOrder - b.sortOrder),
     [state.categories],
   )
+  const isOpen = order?.status === 'open'
+
+  useEffect(() => {
+    if (orderId && isOpen) consolidateOrder(orderId)
+  }, [consolidateOrder, isOpen, orderId])
 
   if (!order) {
     return (
-      <div className="empty">
-        Pedido não encontrado.
-        <button type="button" className="ghost-btn" onClick={onBack}>
-          Voltar
-        </button>
+      <div className="app-shell">
+        <div className="empty empty-error">
+          <p>Pedido não encontrado.</p>
+          <button type="button" className="ghost-btn" onClick={onBack}>
+            Voltar
+          </button>
+        </div>
       </div>
     )
+  }
+
+  if (previewOpen) {
+    return <CustomerPreview order={order} onClose={() => setPreviewOpen(false)} />
   }
 
   const visibleItems = state.items.filter((item) => {
@@ -47,63 +60,76 @@ export function OrderScreen({ orderId, onBack }: OrderScreenProps) {
   })
 
   return (
-    <div className="order-screen">
+    <div className="app-shell order-screen">
       <header className="app-header">
-        <button type="button" className="icon-btn" style={{ marginLeft: 0 }} onClick={onBack}>
-          ←
-        </button>
-        <h1>
-          Pedido {elapsedLabel(order.createdAt)}
-        </h1>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => setSearching((value) => !value)}
-        >
-          ⌕
-        </button>
+        <div className="nav-side">
+          <button type="button" className="nav-text-btn nav-back" onClick={onBack}>
+            Pedidos
+          </button>
+        </div>
+        <h1 className="nav-title">Pedido {order.number}</h1>
+        <div className="nav-side end">
+          {isOpen && (
+            <button
+              type="button"
+              className="nav-text-btn"
+              onClick={() => setSearching((value) => !value)}
+            >
+              Buscar
+            </button>
+          )}
+        </div>
       </header>
 
-      {searching && (
-        <div style={{ padding: '10px 14px 0' }}>
+      {isOpen && searching && (
+        <div className="search-wrap">
           <input
+            className="search-field"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar item"
-            style={{ width: '100%', padding: 12, borderRadius: 12, border: '1px solid var(--line)' }}
           />
         </div>
       )}
 
-      <div className="chip-row" style={{ padding: '12px 14px 0' }}>
-        <button
-          type="button"
-          className={`chip ${tab === 'total' && !query ? 'active' : ''}`}
-          onClick={() => {
-            setTab('total')
-            setQuery('')
-          }}
-        >
-          Total
-        </button>
-        {categories.map((category) => (
+      {isOpen && (
+        <div className="chip-row">
           <button
-            key={category.id}
             type="button"
-            className={`chip ${tab === category.id && !query ? 'active' : ''}`}
+            className={`chip ${tab === 'total' && !query ? 'active' : ''}`}
             onClick={() => {
-              setTab(category.id)
+              setTab('total')
               setQuery('')
             }}
           >
-            {category.name}
+            Total
           </button>
-        ))}
-      </div>
+          {categories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              className={`chip ${tab === category.id && !query ? 'active' : ''}`}
+              onClick={() => {
+                setTab(category.id)
+                setQuery('')
+              }}
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       <main className="app-main">
-        {tab === 'total' && !query.trim() ? (
-          <OrderTotal order={order} onClosed={onBack} />
+        <p className="muted">
+          {orderPlaceLabel(order)} · {elapsedLabel(order.createdAt)}
+        </p>
+        {!isOpen || (tab === 'total' && !query.trim()) ? (
+          <OrderTotal
+            order={order}
+            onClosed={() => setPreviewOpen(false)}
+            onPreview={() => setPreviewOpen(true)}
+          />
         ) : (
           <div className="card">
             {visibleItems.length === 0 ? (
@@ -128,7 +154,7 @@ export function OrderScreen({ orderId, onBack }: OrderScreenProps) {
         )}
       </main>
 
-      {draft && canEdit && (
+      {draft && canEdit && isOpen && (
         <AddItemSheet
           item={draft}
           extras={state.extras}

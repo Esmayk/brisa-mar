@@ -5,8 +5,37 @@ export function itemTotal(item: OrderItem): number {
   return (item.unitPrice + extras) * item.quantity
 }
 
-export function orderTotal(order: Order): number {
+export const SERVICE_FEE_RATE = 0.1
+
+export function orderSubtotal(order: Order): number {
   return order.items.reduce((sum, item) => sum + itemTotal(item), 0)
+}
+
+export function orderHasServiceFee(order: Order, serviceFeeRequired: boolean): boolean {
+  if (order.status === 'closed') {
+    if (order.serviceFeeAmount !== undefined) return order.serviceFeeAmount > 0
+    return order.includeServiceFee
+  }
+  return serviceFeeRequired || order.includeServiceFee
+}
+
+export function orderServiceFee(order: Order, serviceFeeRequired: boolean): number {
+  if (order.status === 'closed' && order.serviceFeeAmount !== undefined) {
+    return order.serviceFeeAmount
+  }
+  if (!orderHasServiceFee(order, serviceFeeRequired)) return 0
+  return Math.round(orderSubtotal(order) * SERVICE_FEE_RATE * 100) / 100
+}
+
+export function orderTotals(order: Order, serviceFeeRequired: boolean) {
+  const subtotal = orderSubtotal(order)
+  const fee = orderServiceFee(order, serviceFeeRequired)
+  return {
+    subtotal,
+    fee,
+    total: subtotal + fee,
+    hasFee: orderHasServiceFee(order, serviceFeeRequired),
+  }
 }
 
 export function formatClock(iso: string): string {
@@ -14,6 +43,18 @@ export function formatClock(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+export function orderPlaceLabel(order: Order): string {
+  const place = order.tableLabel.trim() || 'Balcão'
+  const guest = order.guestName.trim()
+  if (!guest) return place
+  if (place.toLowerCase().includes(guest.toLowerCase())) return place
+  return `${place} ${guest}`
+}
+
+export function orderTitle(order: Order): string {
+  return `Pedido ${order.number} · ${orderPlaceLabel(order)}`
 }
 
 export function elapsedLabel(iso: string): string {

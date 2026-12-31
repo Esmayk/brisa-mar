@@ -1,0 +1,80 @@
+.thermal-receipt {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 3mm;
+  }
+
+  html,
+  body,
+  #root {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  .app-shell,
+  .customer-preview {
+    width: 100% !important;
+    max-width: 80mm;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  .customer-preview .app-header,
+  .customer-preview .app-main {
+    display: none !important;
+  }
+
+  .thermal-receipt {
+    display: block !important;
+    width: 100%;
+    color: #000;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .thermal-receipt p {
+    margin: 0;
+  }
+
+  .thermal-center {
+    text-align: center;
+  }
+
+  .thermal-brand {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .thermal-rule {
+    margin: 6px 0 !important;
+    border-top: 1px dashed #000;
+  }
+
+  .thermal-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .thermal-item + .thermal-item {
+    margin-top: 4px;
+  }
+
+  .thermal-extra {
+    padding-left: 10px;
+  }
+
+  .thermal-total {
+    font-size: 13px;
+  }
+}

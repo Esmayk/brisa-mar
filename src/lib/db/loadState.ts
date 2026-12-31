@@ -1,9 +1,3 @@
-import {
-  createInitialItems,
-  createInitialTables,
-  INITIAL_CATEGORIES,
-  INITIAL_EXTRAS,
-} from '../../data/catalog'
 import type { AppState } from '../../types/models'
 import { loadCurrentProfile } from '../auth/accounts'
 import { getSupabase } from '../supabase'
@@ -21,6 +15,7 @@ import {
   type MenuItemRow,
   type OrderItemRow,
   type OrderRow,
+  type SettingsRow,
   type TableRow,
   type TeamRow,
 } from './mappers'
@@ -35,63 +30,11 @@ export function emptyState(): AppState {
     orders: [],
     nextOrderNumber: 1,
     activeMemberId: null,
+    serviceFeeRequired: false,
   }
-}
-
-async function seedIfEmpty(): Promise<void> {
-  const supabase = getSupabase()
-  const profile = await loadCurrentProfile()
-  if (profile?.role !== 'gerente') return
-
-  const { count, error } = await supabase
-    .from('categories')
-    .select('id', { count: 'exact', head: true })
-
-  if (error) throw error
-  if ((count ?? 0) > 0) return
-
-  const items = createInitialItems()
-  const tables = createInitialTables()
-
-  const categoryInsert = await supabase.from('categories').insert(
-    INITIAL_CATEGORIES.map((category) => ({
-      id: category.id,
-      name: category.name,
-      sort_order: category.sortOrder,
-    })),
-  )
-  if (categoryInsert.error) throw categoryInsert.error
-
-  const extraInsert = await supabase.from('extras').insert(INITIAL_EXTRAS)
-  if (extraInsert.error) throw extraInsert.error
-
-  const itemInsert = await supabase.from('menu_items').insert(
-    items.map((item) => ({
-      id: item.id,
-      category_id: item.categoryId,
-      name: item.name,
-      price: item.price,
-    })),
-  )
-  if (itemInsert.error) throw itemInsert.error
-
-  const links = items.flatMap((item) =>
-    item.extraIds.map((extraId) => ({
-      menu_item_id: item.id,
-      extra_id: extraId,
-    })),
-  )
-  if (links.length > 0) {
-    const linkInsert = await supabase.from('menu_item_extras').insert(links)
-    if (linkInsert.error) throw linkInsert.error
-  }
-
-  const tableInsert = await supabase.from('dining_tables').insert(tables)
-  if (tableInsert.error) throw tableInsert.error
 }
 
 export async function loadRemoteState(): Promise<AppState> {
-  await seedIfEmpty()
   const supabase = getSupabase()
 
   const [
@@ -103,6 +46,7 @@ export async function loadRemoteState(): Promise<AppState> {
     team,
     orders,
     orderItems,
+    settings,
   ] = await Promise.all([
     supabase.from('categories').select('*').order('sort_order'),
     supabase.from('extras').select('*').order('name'),
@@ -112,6 +56,7 @@ export async function loadRemoteState(): Promise<AppState> {
     supabase.from('profiles').select('id, username, name, role, active').order('name'),
     supabase.from('orders').select('*').order('created_at', { ascending: false }),
     supabase.from('order_items').select('*'),
+    supabase.from('app_settings').select('id, service_fee_required').eq('id', 'default').maybeSingle(),
   ])
 
   const failed = [
@@ -123,6 +68,7 @@ export async function loadRemoteState(): Promise<AppState> {
     team,
     orders,
     orderItems,
+    settings,
   ].find((result) => result.error)
   if (failed?.error) throw failed.error
 
@@ -158,5 +104,6 @@ export async function loadRemoteState(): Promise<AppState> {
     nextOrderNumber:
       mappedOrders.reduce((max, order) => Math.max(max, order.number), 0) + 1,
     activeMemberId: profile?.id ?? null,
+    serviceFeeRequired: Boolean((settings.data as SettingsRow | null)?.service_fee_required),
   }
 }

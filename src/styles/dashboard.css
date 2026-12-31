@@ -1,0 +1,139 @@
+.dashboard {
+  display: grid;
+  gap: 14px;
+}
+
+.dashboard-lead {
+  margin: -6px 4px 0;
+}
+
+.dashboard .segmented.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metric-card {
+  background: var(--bg-elevated);
+  border-radius: var(--radius);
+  padding: 14px;
+  min-height: 108px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.metric-label {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.metric-value {
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-panel {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.chart-head {
+  display: grid;
+  gap: 10px;
+}
+
+.chart-head h3 {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+}
+
+.chart-box {
+  width: 100%;
+  height: 240px;
+}
+
+.chart-box.pie {
+  height: 210px;
+  position: relative;
+}
+
+.chart-box.bars {
+  height: 250px;
+}
+
+.pie-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pie-center strong {
+  font-size: 1.5rem;
+}
+
+.payment-mix {
+  display: grid;
+  gap: 8px;
+}
+
+.mix-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.mix-list li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  background: var(--bg-fill);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.mix-list p {
+  margin: 2px 0 0;
+}
+
+.mix-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dashboard-split {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 760px) {
+  .metric-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dashboard-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chart-head {
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+}

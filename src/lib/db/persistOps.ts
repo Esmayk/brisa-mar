@@ -43,6 +43,7 @@ export async function persistNewOrder(order: Order): Promise<void> {
     clients: order.clients,
     status: order.status,
     created_at: order.createdAt,
+    include_service_fee: order.includeServiceFee,
   })
   if (error) throw error
 }
@@ -59,6 +60,8 @@ export async function persistOrderPatch(
   if (patch.status !== undefined) payload.status = patch.status
   if (patch.closedAt !== undefined) payload.closed_at = patch.closedAt
   if (patch.paymentMethod !== undefined) payload.payment_method = patch.paymentMethod
+  if (patch.includeServiceFee !== undefined) payload.include_service_fee = patch.includeServiceFee
+  if (patch.serviceFeeAmount !== undefined) payload.service_fee_amount = patch.serviceFeeAmount
 
   const { error } = await getSupabase().from('orders').update(payload).eq('id', orderId)
   if (error) throw error
@@ -76,6 +79,33 @@ export async function persistOrderItem(orderId: string, item: OrderItem): Promis
     extras: item.extras,
   })
   if (error) throw error
+}
+
+export async function persistDeleteOrderItem(itemId: string): Promise<void> {
+  const { error } = await getSupabase().from('order_items').delete().eq('id', itemId)
+  if (error) throw error
+}
+
+export async function persistOrderItemsDiff(
+  orderId: string,
+  before: OrderItem[],
+  after: OrderItem[],
+): Promise<void> {
+  const afterIds = new Set(after.map((item) => item.id))
+  for (const item of before) {
+    if (!afterIds.has(item.id)) await persistDeleteOrderItem(item.id)
+  }
+
+  for (const item of after) {
+    const previous = before.find((entry) => entry.id === item.id)
+    if (!previous) {
+      await persistOrderItem(orderId, item)
+      continue
+    }
+    if (previous.quantity !== item.quantity) {
+      await persistOrderItemQty(item.id, item.quantity)
+    }
+  }
 }
 
 export async function persistOrderItemQty(
@@ -100,12 +130,24 @@ export async function persistCloseOrder(
   orderId: string,
   paymentMethod: PaymentMethod,
   closedAt: string,
+  includeServiceFee: boolean,
+  serviceFeeAmount: number,
 ): Promise<void> {
   await persistOrderPatch(orderId, {
     status: 'closed',
     paymentMethod,
     closedAt,
+    includeServiceFee,
+    serviceFeeAmount,
   })
+}
+
+export async function persistServiceFeeRequired(required: boolean): Promise<void> {
+  const { error } = await getSupabase().from('app_settings').upsert({
+    id: 'default',
+    service_fee_required: required,
+  })
+  if (error) throw error
 }
 
 export async function fetchNextOrderNumber(): Promise<number> {

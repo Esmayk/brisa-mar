@@ -1,4 +1,4 @@
-export type TabId = 'pedidos' | 'mesas' | 'menu' | 'equipe'
+export type TabId = 'vendas' | 'pedidos' | 'mesas' | 'menu' | 'equipe'
 
 export type TeamRole = 'gerente' | 'caixa' | 'garcom' | 'cozinha'
 
@@ -68,6 +68,8 @@ export type Order = {
   createdAt: string
   closedAt?: string
   paymentMethod?: PaymentMethod
+  includeServiceFee: boolean
+  serviceFeeAmount?: number
 }
 
 export type AppState = {
@@ -79,4 +81,5 @@ export type AppState = {
   orders: Order[]
   nextOrderNumber: number
   activeMemberId: string | null
+  serviceFeeRequired: boolean
 }

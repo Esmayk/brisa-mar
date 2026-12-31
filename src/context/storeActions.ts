@@ -1,3 +1,4 @@
+import { mergeIncomingItem } from '../lib/orderItems'
 import type {
   AppState,
   Category,
@@ -27,8 +28,19 @@ export function addOrderItem(state: AppState, orderId: string, item: OrderItem):
   return {
     ...state,
     orders: state.orders.map((order) =>
-      order.id === orderId ? { ...order, items: [...order.items, item] } : order,
+      order.id === orderId ? { ...order, items: mergeIncomingItem(order.items, item) } : order,
     ),
+  }
+}
+
+export function replaceOrderItems(
+  state: AppState,
+  orderId: string,
+  items: OrderItem[],
+): AppState {
+  return {
+    ...state,
+    orders: state.orders.map((order) => (order.id === orderId ? { ...order, items } : order)),
   }
 }
 
@@ -55,11 +67,15 @@ export function closeOrder(
   state: AppState,
   orderId: string,
   paymentMethod: PaymentMethod,
+  includeServiceFee: boolean,
+  serviceFeeAmount: number,
 ): AppState {
   return updateOrder(state, orderId, {
     status: 'closed',
     closedAt: new Date().toISOString(),
     paymentMethod,
+    includeServiceFee,
+    serviceFeeAmount,
   })
 }
 

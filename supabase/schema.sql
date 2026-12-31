@@ -45,7 +45,14 @@ create table if not exists orders (
   status text not null default 'open',
   created_at timestamptz not null default now(),
   closed_at timestamptz,
-  payment_method text
+  payment_method text,
+  include_service_fee boolean not null default true,
+  service_fee_amount numeric(10, 2)
+);
+
+create table if not exists app_settings (
+  id text primary key,
+  service_fee_required boolean not null default false
 );
 
 create table if not exists order_items (
@@ -82,3 +89,4 @@ alter table dining_tables enable row level security;
 alter table team_members enable row level security;
 alter table orders enable row level security;
 alter table order_items enable row level security;
+alter table app_settings enable row level security;

@@ -11,16 +11,44 @@
     <meta name="apple-mobile-web-app-title" content="Brisa Mar" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="description" content="Pedidos, mesas e cardápio do Brisa Mar" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Pacifico&display=swap"
-      rel="stylesheet"
-    />
     <title>Brisa Mar</title>
+    <style>
+      html, body, #root { min-height: 100%; margin: 0; }
+      body { background: #f4ead6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+      .boot-splash {
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 10px;
+        color: #6d7b84;
+      }
+      .boot-splash .mark {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #e0b15a;
+        color: #0d2133;
+        font-weight: 700;
+        font-size: 1.6rem;
+      }
+      .boot-splash h1 {
+        margin: 8px 0 0;
+        color: #12324d;
+        font-size: 2rem;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash">
+        <div class="mark">B</div>
+        <h1>Brisa Mar</h1>
+        <p>Carregando...</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

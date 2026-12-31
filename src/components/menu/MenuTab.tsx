@@ -17,6 +17,8 @@ export function MenuTab() {
   const canEdit = profile ? canManageCatalog(profile.role) : false
   const [editor, setEditor] = useState<{ categoryId: string; item?: MenuItem } | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [categoryOpen, setCategoryOpen] = useState(false)
+  const [categoryName, setCategoryName] = useState('')
   const [importText, setImportText] = useState('')
   const [importMessage, setImportMessage] = useState('')
 
@@ -26,13 +28,14 @@ export function MenuTab() {
   )
 
   const addCategory = () => {
-    const name = window.prompt('Nome da nova categoria')
-    if (!name?.trim()) return
+    if (!categoryName.trim()) return
     saveCategory({
       id: createId('cat'),
-      name: name.trim(),
+      name: categoryName.trim(),
       sortOrder: categories.length + 1,
     })
+    setCategoryName('')
+    setCategoryOpen(false)
   }
 
   const runImport = () => {
@@ -43,16 +46,17 @@ export function MenuTab() {
 
   return (
     <>
+      <h2 className="large-title">Menu</h2>
       {categories.map((category) => {
         const items = state.items.filter((item) => item.categoryId === category.id)
         return (
           <section key={category.id}>
-            <div className="row">
-              <h2 className="section-title">{category.name}</h2>
+            <div className="row category-head">
+              <h3 className="section-title">{category.name}</h3>
               {canEdit && (
                 <button
                   type="button"
-                  className="ghost-btn"
+                  className="danger-text"
                   onClick={() => {
                     if (window.confirm(`Remover a categoria ${category.name}?`)) {
                       deleteCategory(category.id)
@@ -80,7 +84,7 @@ export function MenuTab() {
               {canEdit && (
                 <button
                   type="button"
-                  className="list-btn muted"
+                  className="list-btn"
                   onClick={() => setEditor({ categoryId: category.id })}
                 >
                   Adicionar novo prato
@@ -92,20 +96,14 @@ export function MenuTab() {
       })}
 
       {canEdit && (
-        <>
-          <button type="button" className="ghost-btn" style={{ width: '100%', marginTop: 16 }} onClick={addCategory}>
-            Adicionar nova categoria
+        <div className="page-actions">
+          <button type="button" className="ghost-btn" onClick={() => setCategoryOpen(true)}>
+            Adicionar categoria
           </button>
-
-          <button
-            type="button"
-            className="primary-btn"
-            style={{ width: '100%', marginTop: 10 }}
-            onClick={() => setImportOpen(true)}
-          >
-            Importar
+          <button type="button" className="primary-btn" onClick={() => setImportOpen(true)}>
+            Importar cardápio
           </button>
-        </>
+        </div>
       )}
 
       <ExtrasPanel canEdit={canEdit} />
@@ -135,6 +133,24 @@ export function MenuTab() {
         />
       )}
 
+      {categoryOpen && canEdit && (
+        <Sheet title="Nova categoria" onClose={() => setCategoryOpen(false)}>
+          <div className="stack">
+            <label className="field">
+              <span>Nome</span>
+              <input
+                value={categoryName}
+                onChange={(event) => setCategoryName(event.target.value)}
+                placeholder="Petiscos"
+              />
+            </label>
+            <button type="button" className="primary-btn" onClick={addCategory}>
+              Salvar categoria
+            </button>
+          </div>
+        </Sheet>
+      )}
+
       {importOpen && canEdit && (
         <Sheet title="Importar cardápio" onClose={() => setImportOpen(false)}>
           <div className="stack">
@@ -148,7 +164,7 @@ export function MenuTab() {
             <button type="button" className="primary-btn" onClick={runImport}>
               Importar
             </button>
-            {importMessage && <p>{importMessage}</p>}
+            {importMessage && <p className="muted">{importMessage}</p>}
           </div>
         </Sheet>
       )}
